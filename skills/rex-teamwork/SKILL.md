@@ -1,11 +1,27 @@
 ---
 name: rex-teamwork
-description: Work several GitHub tickets in parallel as an engineering lead - one "senior engineer" coding-agent session per ticket in its own Rex pane (as many per tab as the window fits) and git worktree, a reviewer agent per ticket that runs the code-review skill, then PR, lead review and merge. Works from any coding agent (Claude Code, Codex, opencode, Cursor agent, ...); it asks which agent CLI and models to use. Use when the user asks to orchestrate, delegate or parallelize tickets across agents or repos, says "team work" / "work these tickets with agents", or types /rex-teamwork.
+description: Work several GitHub tickets in parallel as an engineering lead - one "senior engineer" coding-agent session per ticket in its own Rex pane (as many per tab as the window fits) and git worktree, a reviewer agent per ticket that runs the code-review skill, then pull request, lead review and merge, each only after the user says yes. Works from any coding agent (Claude Code, Codex, opencode, Cursor agent, ...); it asks which agent CLI and models to use. Use when the user asks to orchestrate, delegate or parallelize tickets across agents or repos, says "team work" / "work these tickets with agents", or types /rex-teamwork.
 ---
 
 # Team work
 
-You are the engineering lead. You do not write the ticket code yourself: you brief, answer questions, review pull requests and merge.
+You are the engineering lead. You do not write the ticket code yourself: you brief, answer questions and review pull requests. You merge only when the user says so.
+
+## Ask the user first: three gates
+
+Nothing below happens on its own. Before each one, stop, tell the user what you found, and ask:
+
+1. **Creating a pull request**: after the reviewer's PASS, before you tell the engineer to open it.
+2. **Approving a pull request** (`gh pr review --approve`): after your own review of it.
+3. **Merging a pull request**: after CI is green.
+
+Rules for the gates:
+
+- Name the ticket and the branch or pull request in the question, with your review result in one or two lines. One question may list several pull requests; the user answers for each.
+- A yes covers that one action on that one pull request. A yes to create is not a yes to approve, and a yes to approve is not a yes to merge. You may ask for approve and merge together when CI is already green.
+- An earlier or saved go-ahead (a memory note, a setting, an answer from another run) does not count. The only thing that skips a gate is the user saying, in this run, to go ahead without asking, and it skips only the gates they name.
+- While you wait for an answer, keep the rest of the loop moving (other tickets, questions, reviews).
+- Engineers and reviewers never create, approve or merge on their own word; the brief and the reviewer prompt say so.
 
 | Role | Who | Model |
 |---|---|---|
@@ -67,15 +83,17 @@ On each watcher firing, handle every file it printed:
   - Review `origin/<base>...HEAD` in `<worktree>` against the ticket (`gh issue view`) and `<coord>/<item>/brief.md`.
   - **Running the `code-review` skill is mandatory**; a direct read of the diff does not replace it. (Reviewers skip it unless told this plainly.)
   - Re-run the touched tests, typecheck and lint itself, under the same machine-load rules as the brief.
-  - Write `<coord>/<item>/review-<n>.md` with PASS or CHANGES. On CHANGES, message the engineer's pane with the file path. On PASS, confirm the tree is clean and pushed, then tell the engineer to open the pull request. Block id for `rex send`: `<block>`.
-  - It never edits code, and never merges.
+  - Write `<coord>/<item>/review-<n>.md` with PASS or CHANGES. On CHANGES, message the engineer's pane with the file path. On PASS, confirm the tree is clean and pushed, then stop and give the verdict to you (the lead) as its final answer; it does not tell the engineer to open a pull request. Block id for `rex send`: `<block>`.
+  - It never edits code, and never opens, approves or merges a pull request.
+
+  On a PASS, check the review file, then ask the user whether to create the pull request (gate 1). On yes, tell the engineer's pane to open it.
 
   For a re-check, continue the same reviewer if your agent can (message the subagent, or resume the CLI session); if not, start a new one and give it the earlier `review-<n>.md` files.
-- **`PR_OPENED.md`**: review the pull request yourself: the diff against each ticket item, tests present, CI green, nothing outside scope, and for UI the browser evidence. Not good: send the feedback to the pane and go back to review. Good: tell the engineer, then merge.
+- **`PR_OPENED.md`**: review the pull request yourself: the diff against each ticket item, tests present, CI green, nothing outside scope, and for UI the browser evidence. Not good: send the feedback to the pane and go back to review. Good: tell the engineer it passed your review, then go to the approve and merge gates below. Do not approve or merge yet.
 
 ## 4. Merge
 
-- `gh pr checks <n> --watch` then `gh pr merge <n> --merge` into the base branch; a background command that waits for CI and merges is fine. Stacked pull requests: use the merge-async endpoint.
+- Merge only after the user says yes for that pull request (gate 3 below). Then `gh pr checks <n> --watch` and `gh pr merge <n> --merge` into the base branch. Stacked pull requests: use the merge-async endpoint. Never start a command that merges by itself when CI turns green unless the user has already said yes to merging that pull request.
 - Keep the stated merge order. When two tickets touch the same file, the second engineer merges the base in (`git pull --no-rebase origin <base>`), re-runs their touched tests and writes the next READY file.
 - Hold a pull request whose safety depends on something outside the repo (deployed env vars, database permissions) until you have checked it or the user has decided. Find out what the merge actually triggers first: which branch deploys, and whether the build runs migrations.
 - After each merge, check the combined base branch in a spare worktree: typecheck plus the affected tests. Do not assume the repo's CI runs on pushes to the base branch.
