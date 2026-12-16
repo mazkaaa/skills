@@ -1,6 +1,6 @@
 ---
-name: team-work
-description: Work several GitHub tickets in parallel as an engineering lead - one "senior engineer" coding-agent session per ticket in its own Rex pane and git worktree, a reviewer agent per ticket that runs the code-review skill, then PR, lead review and merge. Works from any coding agent (Claude Code, Codex, opencode, Cursor agent, ...); it asks which agent CLI and models to use. Use when the user asks to orchestrate, delegate or parallelize tickets across agents or repos, says "team work" / "work these tickets with agents", or types /team-work.
+name: rex-teamwork
+description: Work several GitHub tickets in parallel as an engineering lead - one "senior engineer" coding-agent session per ticket in its own Rex pane and git worktree, a reviewer agent per ticket that runs the code-review skill, then PR, lead review and merge. Works from any coding agent (Claude Code, Codex, opencode, Cursor agent, ...); it asks which agent CLI and models to use. Use when the user asks to orchestrate, delegate or parallelize tickets across agents or repos, says "team work" / "work these tickets with agents", or types /rex-teamwork.
 ---
 
 # Team work

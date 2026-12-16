@@ -6,4 +6,4 @@ My agent skills.
 npx skills add mazkaaa/skills
 ```
 
-- `team-work`: work several GitHub tickets in parallel as an engineering lead, one coding-agent session per ticket.
+- `rex-teamwork`: work several GitHub tickets in parallel as an engineering lead, one coding-agent session per ticket.
