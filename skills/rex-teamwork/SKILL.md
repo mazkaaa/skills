@@ -1,6 +1,6 @@
 ---
 name: rex-teamwork
-description: Work several GitHub tickets in parallel as an engineering lead - one "senior engineer" coding-agent session per ticket in its own Rex pane and git worktree, a reviewer agent per ticket that runs the code-review skill, then PR, lead review and merge. Works from any coding agent (Claude Code, Codex, opencode, Cursor agent, ...); it asks which agent CLI and models to use. Use when the user asks to orchestrate, delegate or parallelize tickets across agents or repos, says "team work" / "work these tickets with agents", or types /rex-teamwork.
+description: Work several GitHub tickets in parallel as an engineering lead - one "senior engineer" coding-agent session per ticket in its own Rex pane (as many per tab as the window fits) and git worktree, a reviewer agent per ticket that runs the code-review skill, then PR, lead review and merge. Works from any coding agent (Claude Code, Codex, opencode, Cursor agent, ...); it asks which agent CLI and models to use. Use when the user asks to orchestrate, delegate or parallelize tickets across agents or repos, says "team work" / "work these tickets with agents", or types /rex-teamwork.
 ---
 
 # Team work
@@ -14,7 +14,7 @@ You are the engineering lead. You do not write the ticket code yourself: you bri
 | Engineer's helpers | subagents the engineer starts, if its agent has them | cheap tier, max 2 at once |
 | Reviewer | one agent per ticket | strong tier for migrations, auth, security, startup/deploy changes, large removals; cheap tier otherwise |
 
-Files in this skill folder: `brief-template.md` (engineer brief), `watch.sh` (state-file watcher).
+Files in this skill folder: `brief-template.md` (engineer brief), `watch.sh` (state-file watcher), `capacity.sh` (panes that fit in one Rex tab).
 
 Needs: `rex` (panes and messaging), `gh`, `git`, and the `code-review` skill installed for the reviewer's agent.
 
@@ -39,10 +39,10 @@ Needs: `rex` (panes and messaging), `gh`, `git`, and the `code-review` skill ins
   - "You may delegate parts of the work to subagents. Every subagent you start must use the model `<cheap model>`, at most 2 at once. You stay responsible for the result."
   - "Do the work yourself; do not start subagents." (no helpers chosen, or the engineer's agent has none)
 - **Worktree** per ticket from a fresh base: `git fetch origin && git worktree add ../<repo>-wt/<branch-with-dashes> -b <branch> origin/<base>`. Never work in the user's main checkout; it may be on another branch with a dev server running. Do not use an agent's own `--worktree` flag: the lead must know the path.
-- **Rex**: one tab per repo, at most 2 panes per tab, one ticket per pane; open another tab when a repo has more than 2 tickets.
+- **Rex**: one ticket per pane, tabs grouped by repo. How many panes go in one tab depends on the window size, so run `bash <skill folder>/capacity.sh` first: it reads the size of your own terminal and prints the grid that fits (columns x rows, each pane at least 70 columns by 24 rows). Fill a tab up to that grid and no further: split right for the columns, then split each column below for the rows (`--split=below`). Open another tab when it is full. A small window gives 1 pane per tab, a large one may give 6 or more. Your own pane may be only part of the window, so the number is a safe lower bound; if the user says the panes are too cramped or the window has room, set `MIN_COLS` / `MIN_ROWS` and run it again.
   ```bash
   rex window new "<repo> 1" -c "<worktree>" --focus=false --json     # first pane; note its block id
-  rex split -b <block> --split=right -c "<worktree2>" --json      # second pane
+  rex split -b <block> --split=right -c "<worktree2>" --json      # next column (--split=below for a row)
   rex send --submit -b <block> '<launch command>'
   rex capture -b <block> --trim | tail -15                        # confirm it started; clear a folder-trust prompt
   ```
